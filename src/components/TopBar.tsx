@@ -5,7 +5,7 @@ import type { Game } from '../game/useGame'
 
 export function TopBar({ game }: { game: Game }) {
   const { clock, chapter } = game.state
-  const current = chapters.find((c) => c.id === chapter)!
+  const current = chapters.find((c) => c.id === chapter) ?? chapters[0]
 
   return (
     <header className="topbar">

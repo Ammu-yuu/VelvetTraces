@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { exhibits } from './case002'
 import { leads as allLeads, people, QUESTIONS_EACH } from './interviews'
-import { allItems, MOVE_MINUTES } from './scene'
-import { ARRIVE_AT, CALL_OUT_AT, WIPE_AT } from './story'
+import { allItems, areas, MOVE_MINUTES } from './scene'
+import { ARRIVE_AT, CALL_OUT_AT, chapters, WIPE_AT } from './story'
 import type { AreaId, ChapterId, ExhibitStatus, SceneFlag, SourceId, TimeZoneSetting } from './types'
 
 /** Tools sit beside the chapters and open up as the story reaches them. */
@@ -66,10 +66,38 @@ function newGame(): GameState {
   }
 }
 
+function asObject<T extends object>(value: unknown, fallback: T): T {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as T) : fallback
+}
+
 function load(): GameState {
   try {
     const saved = localStorage.getItem(SAVE_KEY)
-    if (saved) return { ...newGame(), ...JSON.parse(saved) }
+    if (saved) {
+      const fresh = newGame()
+      const parsed = asObject<Partial<GameState>>(JSON.parse(saved), {})
+      return {
+        ...fresh,
+        ...parsed,
+        // Validate values that would otherwise crash a screen or produce nonsense.
+        chapter: chapters.find((c) => c.id === parsed.chapter)?.id ?? fresh.chapter,
+        area: areas.find((a) => a.id === parsed.area)?.id ?? fresh.area,
+        inbox: Array.isArray(parsed.inbox) ? parsed.inbox : fresh.inbox,
+        decisions: asObject(parsed.decisions, fresh.decisions),
+        collected: Array.isArray(parsed.collected) ? parsed.collected : fresh.collected,
+        flags: asObject(parsed.flags, fresh.flags),
+        asked: asObject(parsed.asked, fresh.asked),
+        leads: Array.isArray(parsed.leads) ? parsed.leads : fresh.leads,
+        // Merge the maps so a save from an older build doesn't leave holes.
+        status: { ...fresh.status, ...asObject(parsed.status, fresh.status) },
+        zones: {
+          ...fresh.zones,
+          ...Object.fromEntries(
+            Object.entries(asObject(parsed.zones, fresh.zones)).filter(([, v]) => v === 'UTC' || v === 'UK_LOCAL'),
+          ),
+        } as GameState['zones'],
+      }
+    }
   } catch {
     // A missing or corrupt save starts a new game.
   }
@@ -166,6 +194,8 @@ export function useGame() {
       setState((s) => {
         const exhibit = exhibits.find((e) => e.id === id)
         if (!exhibit || s.status[id] !== 'unexamined') return s
+        // An item left at the scene never reached the lab, so it has no results to examine.
+        if (!devMode && !s.collected.includes(id)) return s
         return advance({ ...s, status: { ...s.status, [id]: 'examined' } }, exhibit.examineMinutes)
       }),
     toggleFlag: (id: string) =>

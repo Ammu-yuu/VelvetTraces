@@ -13,7 +13,7 @@ function duration(minutes: number) {
 export function Scene({ game }: { game: Game }) {
   const { area: areaId, decisions, flags } = game.state
   const [selected, setSelected] = useState<string | null>(null)
-  const area = areas.find((a) => a.id === areaId)!
+  const area = areas.find((a) => a.id === areaId) ?? areas[0]
   const item = area.items.find((i) => i.id === selected) ?? null
   const decided = item ? decisions[item.id] : undefined
   const madeChoice = item?.choices.find((c) => c.id === decided)

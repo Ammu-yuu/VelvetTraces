@@ -47,7 +47,7 @@ export function TimelineBoard({ game }: { game: Game }) {
 
   const isAvailable = (source: SourceId) => {
     const exhibit = exhibitForSource[source]
-    return exhibit === null || status[exhibit] !== 'unexamined'
+    return exhibit === null || Boolean(status[exhibit] && status[exhibit] !== 'unexamined')
   }
   const activeSources = sources.filter((s) => isAvailable(s.id))
 

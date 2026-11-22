@@ -16,7 +16,7 @@ function ChapterScreen({ game }: { game: Game }) {
   if (chapter === 2) return <Scene game={game} />
   if (chapter === 3) return <Interviews game={game} />
 
-  const current = chapters.find((c) => c.id === chapter)!
+  const current = chapters.find((c) => c.id === chapter) ?? chapters[0]
   return (
     <div className="story-card">
       <div className="exhibit-id">Chapter {chapter}</div>

@@ -18,6 +18,10 @@
   font: inherit;
   font-size: 13px;
 }
+.source-row select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 
 .board-toolbar {
   display: flex;

@@ -1,6 +1,6 @@
 import { exhibits } from '../game/case002'
 import type { ExhibitStatus } from '../game/types'
-import type { Game } from '../game/useGame'
+import { devMode, type Game } from '../game/useGame'
 import './CaseDesk.css'
 
 const statusChip: Record<ExhibitStatus, { label: string; tone: string }> = {
@@ -17,13 +17,14 @@ function duration(minutes: number) {
 }
 
 export function CaseDesk({ game }: { game: Game }) {
-  const { status, notes } = game.state
+  const { status, notes, collected } = game.state
 
   return (
     <>
       <h1 className="screen-title">Exhibits</h1>
       <p className="screen-sub">
-        Examining an exhibit takes in-game time. Flag anything you want to come back to.
+        Examining an exhibit takes in-game time. Flag anything you want to come back to. Anything you left at the scene
+        never reached the lab.
       </p>
 
       <div className="exhibit-grid">
@@ -40,9 +41,13 @@ export function CaseDesk({ game }: { game: Game }) {
               <p className="muted exhibit-desc">{exhibit.description}</p>
 
               {s === 'unexamined' ? (
-                <button className="btn" onClick={() => game.examine(exhibit.id)}>
-                  Examine · {duration(exhibit.examineMinutes)}
-                </button>
+                devMode || collected.includes(exhibit.id) ? (
+                  <button className="btn" onClick={() => game.examine(exhibit.id)}>
+                    Examine · {duration(exhibit.examineMinutes)}
+                  </button>
+                ) : (
+                  <span className="chip alert">Not seized from the scene</span>
+                )
               ) : (
                 <>
                   <p className="exhibit-finding">{exhibit.finding}</p>
