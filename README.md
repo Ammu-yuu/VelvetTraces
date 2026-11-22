@@ -86,7 +86,7 @@ npm run dev
 
 Then open the URL Vite prints (usually `http://localhost:5173`). The game is designed for desktop screens, at least 1280 px wide.
 
-Progress is saved in your browser. Use **Restart case** in the sidebar to start again. Add `?dev` to the URL to unlock every chapter and tool while developing.
+Progress is saved in your browser. Use **Restart case** at the bottom of the chapter rail to start again. Add `?dev` to the URL to unlock every chapter and tool while developing.
 
 | Command | What it does |
 |---|---|
