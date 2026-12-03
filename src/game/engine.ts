@@ -1,0 +1,231 @@
+import type {
+  AreaId,
+  CaseModule,
+  ChapterId,
+  ExhibitStatus,
+  SceneFlag,
+  SourceId,
+  TimeZoneSetting,
+} from './types'
+
+/** Tools sit beside the chapters and open up as the story reaches them. */
+export type View = 'chapter' | 'locker' | 'timeline'
+
+export type Ending = 'closedAsSuicide'
+
+export interface Delivered {
+  id: string
+  /** In-game time it arrived, UTC milliseconds. */
+  at: number
+}
+
+export interface GameState {
+  chapter: ChapterId
+  view: View
+  /** In-game time, UTC milliseconds. Advances only when the player acts. */
+  clock: number
+  inbox: Delivered[]
+  ending: Ending | null
+  /** Chapter 1: the player agreed to treat the death as unexplained. */
+  unexplained: boolean
+  area: AreaId
+  /** Scene item id → the choice the player made. */
+  decisions: Record<string, string>
+  collected: string[]
+  flags: Partial<Record<SceneFlag | 'phoneWiped', boolean>>
+  /** Person id → question ids asked, in order. */
+  asked: Record<string, string[]>
+  leads: string[]
+  status: Record<string, ExhibitStatus>
+  notes: string
+  /** The zone the player has decided each source uses; absent = not decided. */
+  zones: Partial<Record<SourceId, TimeZoneSetting>>
+  timelineLocked: boolean
+}
+
+export interface GameOptions {
+  /** When true, chapters, tools and unseized exhibits are all available. */
+  devMode?: boolean
+}
+
+export type Action =
+  | { type: 'open'; view: View }
+  | { type: 'answerBriefing'; unexplained: boolean }
+  | { type: 'travelToScene' }
+  | { type: 'moveTo'; area: AreaId }
+  | { type: 'decide'; itemId: string; choiceId: string }
+  | { type: 'leaveScene' }
+  | { type: 'ask'; personId: string; questionId: string }
+  | { type: 'finishAccounts' }
+  | { type: 'examine'; id: string }
+  | { type: 'toggleFlag'; id: string }
+  | { type: 'setNotes'; notes: string }
+  | { type: 'setZone'; source: SourceId; zone: TimeZoneSetting }
+  | { type: 'lockTimeline' }
+  | { type: 'restart' }
+
+function allItems(kase: CaseModule) {
+  return kase.areas.flatMap((a) => a.items)
+}
+
+export function newGame(kase: CaseModule): GameState {
+  const at = kase.times.callOut
+  return {
+    chapter: 1,
+    view: 'chapter',
+    clock: at,
+    inbox: kase.openingMessages.map((id) => ({ id, at })),
+    ending: null,
+    unexplained: false,
+    area: kase.areas[0].id,
+    decisions: {},
+    collected: [],
+    flags: {},
+    asked: {},
+    leads: [],
+    status: Object.fromEntries(kase.exhibits.map((e) => [e.id, 'unexamined'])),
+    notes: '',
+    zones: {},
+    timelineLocked: false,
+  }
+}
+
+function asObject<T extends object>(value: unknown, fallback: T): T {
+  return value && typeof value === 'object' && !Array.isArray(value) ? (value as T) : fallback
+}
+
+/**
+ * Turn a value read back from storage into a valid game state. Anything missing,
+ * out of date or corrupt falls back to the fresh-game value instead of crashing a
+ * screen.
+ */
+export function hydrate(kase: CaseModule, saved: unknown): GameState {
+  const fresh = newGame(kase)
+  const parsed = asObject<Partial<GameState>>(saved, {})
+  return {
+    ...fresh,
+    ...parsed,
+    chapter: kase.chapters.find((c) => c.id === parsed.chapter)?.id ?? fresh.chapter,
+    view: parsed.view === 'locker' || parsed.view === 'timeline' ? parsed.view : fresh.view,
+    area: kase.areas.find((a) => a.id === parsed.area)?.id ?? fresh.area,
+    inbox: Array.isArray(parsed.inbox) ? parsed.inbox : fresh.inbox,
+    decisions: asObject(parsed.decisions, fresh.decisions),
+    collected: Array.isArray(parsed.collected) ? parsed.collected : fresh.collected,
+    flags: asObject(parsed.flags, fresh.flags),
+    asked: asObject(parsed.asked, fresh.asked),
+    leads: Array.isArray(parsed.leads) ? parsed.leads : fresh.leads,
+    // Merge the maps so a save from an older build doesn't leave holes.
+    status: { ...fresh.status, ...asObject(parsed.status, fresh.status) },
+    zones: {
+      ...fresh.zones,
+      ...Object.fromEntries(
+        Object.entries(asObject(parsed.zones, fresh.zones)).filter(([, v]) => v === 'UTC' || v === 'UK_LOCAL'),
+      ),
+    } as GameState['zones'],
+  }
+}
+
+function deliver(s: GameState, id: string, at = s.clock): GameState {
+  if (s.inbox.some((m) => m.id === id)) return s
+  return { ...s, inbox: [...s.inbox, { id, at }] }
+}
+
+/** Move the clock on. The remote erase lands at 10:20 on any phone still online. */
+function advance(kase: CaseModule, s: GameState, minutes: number): GameState {
+  const next = { ...s, clock: s.clock + minutes * 60_000 }
+  const phoneSafe = next.flags.phoneIsolated || next.flags.phoneOff
+  if (next.chapter === 2 && next.clock >= kase.times.wipeAt && !phoneSafe && !next.flags.phoneWiped) {
+    return deliver({ ...next, flags: { ...next.flags, phoneWiped: true } }, 'wiped', kase.times.wipeAt)
+  }
+  return next
+}
+
+/** Apply one player action. Pure: the same inputs always produce the same state. */
+export function reduce(kase: CaseModule, s: GameState, action: Action, opts: GameOptions = {}): GameState {
+  switch (action.type) {
+    case 'open':
+      return { ...s, view: action.view }
+
+    case 'answerBriefing':
+      return action.unexplained
+        ? deliver({ ...s, unexplained: true }, 'acceptUnexplained')
+        : { ...s, ending: 'closedAsSuicide' }
+
+    case 'travelToScene':
+      return deliver({ ...s, chapter: 2, view: 'chapter', clock: kase.times.arriveAt }, 'arrival')
+
+    case 'moveTo':
+      return s.area === action.area ? s : advance(kase, { ...s, area: action.area }, kase.moveMinutes)
+
+    case 'decide': {
+      const choice = allItems(kase)
+        .find((i) => i.id === action.itemId)
+        ?.choices.find((c) => c.id === action.choiceId)
+      if (!choice || s.decisions[action.itemId]) return s
+      // The flag takes effect as the action starts: bagging the phone beats a wipe mid-task.
+      let next: GameState = {
+        ...s,
+        decisions: { ...s.decisions, [action.itemId]: action.choiceId },
+        collected: choice.collects ? [...s.collected, choice.collects] : s.collected,
+        flags: choice.sets ? { ...s.flags, [choice.sets]: true } : s.flags,
+      }
+      next = advance(kase, next, choice.minutes)
+      if (choice.sets === 'laptopLocked') next = deliver(next, 'laptopLocked')
+      return next
+    }
+
+    case 'leaveScene': {
+      // Leaving early doesn't dodge the 10:20 erase: the story waits for it.
+      let next = s.clock < kase.times.wipeAt ? advance(kase, s, (kase.times.wipeAt - s.clock) / 60_000) : s
+      if (next.flags.phoneIsolated) next = deliver(next, 'wipeBlocked')
+      if (next.flags.phoneWiped && !s.flags.phoneWiped) {
+        next = { ...next, inbox: next.inbox.filter((m) => m.id !== 'wiped') }
+        next = deliver(next, 'wipedAfterLeaving')
+      }
+      return deliver({ ...next, chapter: 3, view: 'chapter' }, 'leftScene')
+    }
+
+    case 'ask': {
+      const person = kase.people.find((p) => p.id === action.personId)
+      const question = person?.questions.find((q) => q.id === action.questionId)
+      const asked = s.asked[action.personId] ?? []
+      if (!person || !question || asked.includes(action.questionId) || asked.length >= kase.questionsEach) return s
+      if (question.requires && !s.leads.includes(question.requires)) return s
+      // The conversation's time is spent when it starts.
+      let next: GameState = { ...s, asked: { ...s.asked, [person.id]: [...asked, action.questionId] } }
+      if (question.gives && kase.leads[question.gives] && !s.leads.includes(question.gives)) {
+        next = { ...next, leads: [...next.leads, question.gives] }
+      }
+      return asked.length === 0 ? advance(kase, next, person.minutes) : next
+    }
+
+    case 'finishAccounts':
+      return deliver({ ...s, chapter: 4, view: 'chapter' }, 'accountsDone')
+
+    case 'examine': {
+      const exhibit = kase.exhibits.find((e) => e.id === action.id)
+      if (!exhibit || s.status[action.id] !== 'unexamined') return s
+      // An item left at the scene never reached the lab, so it has no results to examine.
+      if (!opts.devMode && !s.collected.includes(action.id)) return s
+      return advance(kase, { ...s, status: { ...s.status, [action.id]: 'examined' } }, exhibit.examineMinutes)
+    }
+
+    case 'toggleFlag': {
+      if (s.status[action.id] === 'unexamined') return s
+      const next = s.status[action.id] === 'flagged' ? 'examined' : 'flagged'
+      return { ...s, status: { ...s.status, [action.id]: next } }
+    }
+
+    case 'setNotes':
+      return { ...s, notes: action.notes }
+
+    case 'setZone':
+      return s.timelineLocked ? s : { ...s, zones: { ...s.zones, [action.source]: action.zone } }
+
+    case 'lockTimeline':
+      return { ...s, timelineLocked: true }
+
+    case 'restart':
+      return newGame(kase)
+  }
+}

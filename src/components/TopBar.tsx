@@ -1,11 +1,10 @@
-import { caseInfo } from '../game/case002'
-import { chapters } from '../game/story'
+import { activeCase } from '../game/case'
 import { formatUkLocal } from '../game/time'
 import type { Game } from '../game/useGame'
 
 export function TopBar({ game }: { game: Game }) {
   const { clock, chapter } = game.state
-  const current = chapters.find((c) => c.id === chapter) ?? chapters[0]
+  const current = activeCase.chapters.find((c) => c.id === chapter) ?? activeCase.chapters[0]
 
   return (
     <header className="topbar">
@@ -14,7 +13,7 @@ export function TopBar({ game }: { game: Game }) {
         Velvet Traces
       </div>
       <span className="case-name">
-        Case {caseInfo.number} · {caseInfo.title}
+        Case {activeCase.info.number} · {activeCase.info.title}
       </span>
       <span className="spacer" />
       <span className="muted">

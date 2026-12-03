@@ -9,6 +9,8 @@ Preserve the evidence, question the witnesses, read the artefacts, and prove wha
 
 *Every contact leaves a trace.*
 
+[![CI](https://github.com/Ammu-yuu/VelvetTraces/actions/workflows/ci.yml/badge.svg)](https://github.com/Ammu-yuu/VelvetTraces/actions/workflows/ci.yml)
+
 </div>
 
 ---
@@ -94,23 +96,49 @@ Progress is saved in your browser. Use **Restart case** at the bottom of the cha
 | `npm run build` | Type-check and build for production into `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run ESLint |
+| `npm test` | Run the test suite once |
+| `npm run test:watch` | Run the test suite in watch mode |
 
 ## Project structure
 
 ```
 src/
 ├── game/
-│   ├── story.ts         # Chapters, DS Khatri's messages, key story times
-│   ├── scene.ts         # Rooms, scene items, handling choices and their grades
-│   ├── interviews.ts    # People, questions, and the leads they unlock
-│   ├── case002.ts       # Exhibits, sources, and timeline events
-│   ├── time.ts          # UTC and UK local time conversion (BST rules)
-│   ├── objectives.ts    # Objectives shown for each chapter
-│   └── useGame.ts       # Game state, the in-game clock, saving
-└── components/          # Screens: CallOut, Scene, Interviews, TimelineBoard, ...
+│   ├── case/
+│   │   ├── index.ts       # The active case
+│   │   └── case002/       # Case 002: Every Contact
+│   │       ├── index.ts   # Assembles the case module
+│   │       ├── story.ts   # Chapters, messages, key story times
+│   │       ├── scene.ts   # Rooms, items, choices and grades
+│   │       ├── interviews.ts
+│   │       └── evidence.ts
+│   ├── engine.ts          # Pure state machine: every rule, no React
+│   ├── useGame.ts         # React binding and localStorage save
+│   ├── time.ts            # UTC and UK local time conversion (BST rules)
+│   ├── objectives.ts      # Objectives shown for each chapter
+│   └── types.ts           # Shared types, including CaseModule
+└── components/            # Screens: CallOut, Scene, Interviews, TimelineBoard, ...
 ```
 
-Case content lives in plain TypeScript data files, so a new case is mostly writing, not code.
+All case content is a single module that implements `CaseModule`. The engine and every screen read only from `activeCase`, so adding a case is mostly writing, not code.
+
+## Adding a case
+
+1. Copy `src/game/case/case002/` to `src/game/case/case003/` (or start a new folder).
+2. Replace the story, scene, interview and evidence data.
+3. Implement `CaseModule` in the new folder's `index.ts`.
+4. Point `activeCase` in `src/game/case/index.ts` at the new module.
+
+`npm test` includes data-integrity checks for the case: exhibit references, lead prerequisites, message ids, timeline sources and choice grades.
+
+## Testing
+
+```bash
+npm test          # run once
+npm run test:watch
+```
+
+The suite covers the UTC/BST conversion, the game rules in `engine.ts` (wipe timing, interviews, lab gating, save repair) and the integrity of the case data. GitHub Actions runs lint, tests and the production build on every push and pull request.
 
 ## Built with
 

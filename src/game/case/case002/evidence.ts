@@ -1,7 +1,7 @@
-import type { Exhibit, Source, TimelineEvent } from './types'
+import type { CaseInfo, Exhibit, Source, TimelineEvent } from '../../types'
 
 /** All people, places and events in this case are fictional. */
-export const caseInfo = {
+export const caseInfo: CaseInfo = {
   number: '002',
   title: 'Every Contact',
   reference: 'PVP/26/CR/031847',
@@ -13,10 +13,10 @@ export const caseInfo = {
 }
 
 export const sources: Source[] = [
-  { id: 'phone', label: "Isla's phone", exhibit: 'RK/1', trueZone: 'UK_LOCAL' },
-  { id: 'watch', label: 'Smartwatch', exhibit: 'RK/2', trueZone: 'UK_LOCAL' },
-  { id: 'laptop', label: 'Laptop', exhibit: 'RK/3', trueZone: 'UTC' },
-  { id: 'router', label: 'Home router', exhibit: 'RK/4', trueZone: 'UTC' },
+  { id: 'phone', label: "Isla's phone", exhibit: 'RK/1', exhibitId: 'RK/1', trueZone: 'UK_LOCAL' },
+  { id: 'watch', label: 'Smartwatch', exhibit: 'RK/2', exhibitId: 'RK/2', trueZone: 'UK_LOCAL' },
+  { id: 'laptop', label: 'Laptop', exhibit: 'RK/3', exhibitId: 'RK/3', trueZone: 'UTC' },
+  { id: 'router', label: 'Home router', exhibit: 'RK/4', exhibitId: 'RK/4', trueZone: 'UTC' },
   { id: 'anpr', label: 'ANPR', exhibit: 'ANPR', trueZone: 'UK_LOCAL' },
 ]
 
@@ -62,6 +62,27 @@ export const exhibits: Exhibit[] = [
     description: 'Desk notepad, top two sheets missing',
     examineMinutes: 30,
     finding: 'Faint indentations visible under oblique light. Needs ESDA before any chemical treatment.',
+  },
+  {
+    id: 'RK/9',
+    label: 'Journal',
+    description: 'Hardback journal, September to March',
+    examineMinutes: 60,
+    finding: 'Seven months of natural handwriting. The best source of known writing to compare with the note.',
+  },
+  {
+    id: 'RK/10',
+    label: 'Wine glasses and bottle',
+    description: 'Two glasses, one rinsed; half-empty bottle',
+    examineMinutes: 45,
+    finding: 'The unrinsed glass shows zolpidem. The bottle does not. The drug was added to one glass.',
+  },
+  {
+    id: 'RK/11',
+    label: 'Pill packets',
+    description: 'Four empty amitriptyline 50 mg blister strips',
+    examineMinutes: 30,
+    finding: 'All four strips are empty. Fingerprints on the foil may show who handled them.',
   },
 ]
 

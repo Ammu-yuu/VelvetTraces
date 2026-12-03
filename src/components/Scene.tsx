@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { allItems, areas, MOVE_MINUTES } from '../game/scene'
+import { activeCase } from '../game/case'
 import type { Game } from '../game/useGame'
 import { RoomPicture } from './RoomPicture'
 import './Scene.css'
+
+const allItems = activeCase.areas.flatMap((a) => a.items)
 
 function duration(minutes: number) {
   if (minutes === 0) return 'no time'
@@ -13,7 +15,7 @@ function duration(minutes: number) {
 export function Scene({ game }: { game: Game }) {
   const { area: areaId, decisions, flags } = game.state
   const [selected, setSelected] = useState<string | null>(null)
-  const area = areas.find((a) => a.id === areaId) ?? areas[0]
+  const area = activeCase.areas.find((a) => a.id === areaId) ?? activeCase.areas[0]
   const item = area.items.find((i) => i.id === selected) ?? null
   const decided = item ? decisions[item.id] : undefined
   const madeChoice = item?.choices.find((c) => c.id === decided)
@@ -24,7 +26,7 @@ export function Scene({ game }: { game: Game }) {
     <>
       <div className="scene-head">
         <div className="room-tabs" role="tablist" aria-label="Rooms">
-          {areas.map((a) => {
+          {activeCase.areas.map((a) => {
             const left = a.items.filter((i) => !decisions[i.id]).length
             return (
               <button
@@ -43,7 +45,7 @@ export function Scene({ game }: { game: Game }) {
             )
           })}
         </div>
-        <span className="muted move-hint">Moving between rooms: {MOVE_MINUTES} min</span>
+        <span className="muted move-hint">Moving between rooms: {activeCase.moveMinutes} min</span>
         <button className="btn" onClick={() => setConfirmLeave(true)}>
           Leave the scene
         </button>

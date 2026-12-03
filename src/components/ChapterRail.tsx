@@ -1,4 +1,4 @@
-import { chapters } from '../game/story'
+import { activeCase } from '../game/case'
 import { devMode, type Game, type View } from '../game/useGame'
 
 const tools: { view: View; label: string; opensAt: number }[] = [
@@ -13,7 +13,7 @@ export function ChapterRail({ game }: { game: Game }) {
     <nav className="rail" aria-label="Case progress">
       <div className="rail-heading">Chapters</div>
       <ol className="chapter-list">
-        {chapters.map((c) => {
+        {activeCase.chapters.map((c) => {
           const state = c.id < chapter ? 'done' : c.id === chapter ? 'current' : 'locked'
           return (
             <li key={c.id} className={`chapter ${state}`}>

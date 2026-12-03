@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { leads as allLeads } from '../game/interviews'
+import { activeCase } from '../game/case'
 import { objectives } from '../game/objectives'
-import { messages } from '../game/story'
 import { formatUkLocal } from '../game/time'
 import type { Game } from '../game/useGame'
+
+const { messages, leads: allLeads } = activeCase
 
 export function SidePanel({ game }: { game: Game }) {
   const { inbox, leads } = game.state
@@ -23,7 +24,7 @@ export function SidePanel({ game }: { game: Game }) {
       <section>
         <h2 className="side-heading">Objectives</h2>
         <ul className="objectives">
-          {objectives(game.state).map((o) => (
+          {objectives(activeCase, game.state).map((o) => (
             <li key={o.text} className={o.done ? 'done' : ''}>
               <span className="box" aria-hidden="true">{o.done ? '✓' : ''}</span>
               {o.text}

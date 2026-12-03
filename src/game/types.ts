@@ -6,7 +6,10 @@ export type SourceId = 'router' | 'watch' | 'laptop' | 'phone' | 'anpr'
 export interface Source {
   id: SourceId
   label: string
+  /** How the source is labelled when it is referenced as an exhibit. */
   exhibit: string
+  /** Exhibit whose examination unlocks this source's events. Absent for external sources. */
+  exhibitId?: string
   /** The zone the source really uses. The player has to work this out. */
   trueZone: TimeZoneSetting
 }
@@ -83,4 +86,75 @@ export interface TimelineEvent {
   /** Timestamp exactly as the source shows it: ISO date and time, no zone. */
   shown: string
   label: string
+}
+
+/** How many questions the player may put to each person. */
+export interface Lead {
+  id: string
+  text: string
+  source: string
+}
+
+export interface Question {
+  id: string
+  text: string
+  answer: string
+  /** Lead the player must already hold before this question can be asked. */
+  requires?: string
+  /** Lead the answer gives the player. */
+  gives?: string
+}
+
+export interface Person {
+  id: string
+  name: string
+  role: string
+  /** Where and how the conversation happens. */
+  setting: string
+  minutes: number
+  opening: string
+  questions: Question[]
+}
+
+export interface CaseInfo {
+  number: string
+  title: string
+  reference: string
+  force: string
+  /** In-game instant the case begins, UTC milliseconds. */
+  startsAt: number
+  labRequests: number
+  inquestDays: number
+}
+
+/** The key story beats, as UTC milliseconds, that the engine watches for. */
+export interface CaseTimes {
+  /** When the first briefing message arrives. */
+  callOut: number
+  /** When the player arrives at the scene. */
+  arriveAt: number
+  /** When a remote erase is sent to any phone still online. */
+  wipeAt: number
+}
+
+/**
+ * Everything that makes up one case. A new case is a new module that implements
+ * this shape; the engine and every screen read from the active module.
+ */
+export interface CaseModule {
+  info: CaseInfo
+  chapters: Chapter[]
+  /** Every message in the case, delivered by id as the story moves on. */
+  messages: Record<string, Message>
+  times: CaseTimes
+  /** Message ids already in the inbox when the case opens. */
+  openingMessages: string[]
+  areas: Area[]
+  moveMinutes: number
+  people: Person[]
+  leads: Record<string, Lead>
+  questionsEach: number
+  sources: Source[]
+  exhibits: Exhibit[]
+  timelineEvents: TimelineEvent[]
 }

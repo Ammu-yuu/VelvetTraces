@@ -7,7 +7,7 @@ import { Scene } from './components/Scene'
 import { SidePanel } from './components/SidePanel'
 import { TimelineBoard } from './components/TimelineBoard'
 import { TopBar } from './components/TopBar'
-import { chapters } from './game/story'
+import { activeCase } from './game/case'
 import { useGame, type Game } from './game/useGame'
 
 function ChapterScreen({ game }: { game: Game }) {
@@ -16,7 +16,7 @@ function ChapterScreen({ game }: { game: Game }) {
   if (chapter === 2) return <Scene game={game} />
   if (chapter === 3) return <Interviews game={game} />
 
-  const current = chapters.find((c) => c.id === chapter) ?? chapters[0]
+  const current = activeCase.chapters.find((c) => c.id === chapter) ?? activeCase.chapters[0]
   return (
     <div className="story-card">
       <div className="exhibit-id">Chapter {chapter}</div>

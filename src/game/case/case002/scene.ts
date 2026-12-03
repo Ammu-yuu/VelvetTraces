@@ -1,4 +1,4 @@
-import type { Area } from './types'
+import type { Area } from '../../types'
 
 /** Minutes it takes to move between rooms. */
 export const MOVE_MINUTES = 1

@@ -1,4 +1,4 @@
-import { exhibits } from '../game/case002'
+import { activeCase } from '../game/case'
 import type { ExhibitStatus } from '../game/types'
 import { devMode, type Game } from '../game/useGame'
 import './CaseDesk.css'
@@ -28,7 +28,7 @@ export function CaseDesk({ game }: { game: Game }) {
       </p>
 
       <div className="exhibit-grid">
-        {exhibits.map((exhibit) => {
+        {activeCase.exhibits.map((exhibit) => {
           const s = status[exhibit.id]
           const chip = statusChip[s]
           return (

@@ -1,6 +1,5 @@
-import { people, QUESTIONS_EACH } from './interviews'
-import { allItems } from './scene'
-import type { GameState } from './useGame'
+import type { GameState } from './engine'
+import type { CaseModule } from './types'
 
 export interface Objective {
   text: string
@@ -8,28 +7,29 @@ export interface Objective {
 }
 
 /** What the player should be working towards in the current chapter. */
-export function objectives(s: GameState): Objective[] {
+export function objectives(kase: CaseModule, s: GameState): Objective[] {
   switch (s.chapter) {
     case 1:
       return [
-        { text: 'Read DS Khatri’s messages', done: true },
+        { text: 'Read the briefing messages', done: true },
         { text: 'Decide how to treat the death', done: s.unexplained },
         { text: 'Travel to the scene', done: false },
       ]
     case 2: {
-      const handled = allItems.filter((i) => s.decisions[i.id]).length
+      const items = kase.areas.flatMap((a) => a.items)
+      const handled = items.filter((i) => s.decisions[i.id]).length
       return [
-        { text: 'Deal with her phone', done: Boolean(s.decisions.phone) },
+        { text: 'Deal with the phone', done: Boolean(s.decisions.phone) },
         { text: 'Deal with the laptop', done: Boolean(s.decisions.laptop) },
-        { text: `Check every room (${handled} of ${allItems.length} items handled)`, done: handled === allItems.length },
+        { text: `Check every room (${handled} of ${items.length} items handled)`, done: handled === items.length },
         { text: 'Leave the scene when you are done', done: false },
       ]
     }
     case 3:
       return [
-        ...people.map((p) => ({
+        ...kase.people.map((p) => ({
           text: `Speak to ${p.name}`,
-          done: (s.asked[p.id]?.length ?? 0) >= QUESTIONS_EACH,
+          done: (s.asked[p.id]?.length ?? 0) >= kase.questionsEach,
         })),
         { text: 'Update DS Khatri', done: false },
       ]

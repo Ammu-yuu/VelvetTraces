@@ -1,4 +1,4 @@
-import type { Chapter, Message } from './types'
+import type { Chapter, Message } from '../../types'
 
 export const DS = 'DS Rana Khatri'
 

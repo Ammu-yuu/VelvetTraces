@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { sources, timelineEvents } from '../game/case002'
+import { activeCase } from '../game/case'
 import { formatClock, parseNaive, toUtc } from '../game/time'
 import type { SourceId, TimeZoneSetting, TimelineEvent } from '../game/types'
 import type { Game } from '../game/useGame'
@@ -13,13 +13,7 @@ const CLOCK_CHANGE = Date.UTC(2026, 2, 29, 1)
 /** Rough label width in px: 12px Inter runs about 6.5px a character, plus dot and time. */
 const labelWidth = (label: string) => label.length * 6.5 + 70
 
-const exhibitForSource: Record<SourceId, string | null> = {
-  phone: 'RK/1',
-  watch: 'RK/2',
-  laptop: 'RK/3',
-  router: 'RK/4',
-  anpr: null,
-}
+const { sources, timelineEvents } = activeCase
 
 const zoneLabel: Record<TimeZoneSetting, string> = {
   UTC: 'UTC',
@@ -45,9 +39,9 @@ export function TimelineBoard({ game }: { game: Game }) {
     observer.current.observe(el)
   }, [])
 
-  const isAvailable = (source: SourceId) => {
-    const exhibit = exhibitForSource[source]
-    return exhibit === null || Boolean(status[exhibit] && status[exhibit] !== 'unexamined')
+  const isAvailable = (sourceId: SourceId) => {
+    const exhibit = sources.find((s) => s.id === sourceId)?.exhibitId
+    return !exhibit || Boolean(status[exhibit] && status[exhibit] !== 'unexamined')
   }
   const activeSources = sources.filter((s) => isAvailable(s.id))
 

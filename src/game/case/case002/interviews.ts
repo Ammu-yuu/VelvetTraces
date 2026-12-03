@@ -1,32 +1,7 @@
+import type { Lead, Person } from '../../types'
+
 /** How many questions the player may put to each person. */
 export const QUESTIONS_EACH = 3
-
-export interface Lead {
-  id: string
-  text: string
-  source: string
-}
-
-export interface Question {
-  id: string
-  text: string
-  answer: string
-  /** Lead the player must already hold before this question can be asked. */
-  requires?: string
-  /** Lead the answer gives the player. */
-  gives?: string
-}
-
-export interface Person {
-  id: string
-  name: string
-  role: string
-  /** Where and how the conversation happens. */
-  setting: string
-  minutes: number
-  opening: string
-  questions: Question[]
-}
 
 export const leads: Record<string, Lead> = {
   bee: { id: 'bee', source: 'Freya', text: 'Isla always called Freya “Bee”. Never “Frey”.' },
