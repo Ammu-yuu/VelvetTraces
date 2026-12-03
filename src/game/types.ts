@@ -16,6 +16,12 @@ export interface Source {
 
 export type ExhibitStatus = 'unexamined' | 'examined' | 'at-lab' | 'flagged'
 
+/** A finding that replaces an exhibit's default when a scene flag is set. */
+export interface FindingVariant {
+  flag: SceneFlag | 'phoneWiped'
+  finding: string
+}
+
 export interface Exhibit {
   id: string
   label: string
@@ -24,6 +30,8 @@ export interface Exhibit {
   examineMinutes: number
   /** What the player learns on examination. */
   finding: string
+  /** Degraded findings caused by how the exhibit was handled at the scene. */
+  variants?: FindingVariant[]
 }
 
 export type ChapterId = 1 | 2 | 3 | 4 | 5 | 6 | 7
@@ -116,6 +124,75 @@ export interface Person {
   questions: Question[]
 }
 
+export interface BreakthroughOption {
+  id: string
+  text: string
+}
+
+/** The deduction that turns analysis into a line of enquiry. */
+export interface BreakthroughConfig {
+  prompt: string
+  options: BreakthroughOption[]
+  /** The right option. */
+  correct: string
+  /** Exhibit that makes the right option supportable. */
+  supportingExhibit?: string
+  /** A scene failure that removes the supporting evidence even if the exhibit was examined. */
+  supportingFlag?: SceneFlag | 'phoneWiped'
+  feedbackCorrect: string
+  feedbackWrong: string
+  /** Shown when the right link was chosen without the evidence behind it. */
+  feedbackUnsupported: string
+}
+
+/** What the bench should focus on once the exhibits arrive. */
+export interface LabConfig {
+  prompt: string
+  /** Exhibits whose results carry the rest of the case. */
+  keyExhibits: string[]
+}
+
+export interface DisclosureOption {
+  id: string
+  text: string
+  /** Whether this is a sound thing to disclose before the interview. */
+  sound: boolean
+  feedback: string
+}
+
+/** What to disclose before a suspect interview. */
+export interface InterviewConfig {
+  prompt: string
+  options: DisclosureOption[]
+  /** How many sound disclosures make a strong interview. */
+  soundToPass: number
+}
+
+export type WordingVerdict = 'tooStrong' | 'appropriate' | 'tooWeak'
+
+export interface ReportWording {
+  id: string
+  text: string
+  verdict: WordingVerdict
+  feedback: string
+}
+
+export interface ReportLimitation {
+  id: string
+  text: string
+  /** Only relevant when this flag is set; absent means always relevant. */
+  whenFlag?: SceneFlag | 'phoneWiped'
+  /** Whether a good report should acknowledge it when relevant. */
+  shouldAcknowledge: boolean
+  feedback: string
+}
+
+export interface ReportConfig {
+  prompt: string
+  wordings: ReportWording[]
+  limitations: ReportLimitation[]
+}
+
 export interface CaseInfo {
   number: string
   title: string
@@ -157,4 +234,8 @@ export interface CaseModule {
   sources: Source[]
   exhibits: Exhibit[]
   timelineEvents: TimelineEvent[]
+  lab: LabConfig
+  breakthrough: BreakthroughConfig
+  interview: InterviewConfig
+  report: ReportConfig
 }

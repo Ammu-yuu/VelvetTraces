@@ -69,6 +69,16 @@ export const messages: Record<string, Message> = {
     from: DS,
     text: 'Scene’s released. Next I need first accounts: the sister, a colleague, and her supervisor.',
   },
+  labDone: {
+    id: 'labDone',
+    from: DS,
+    text: 'Bench results are in. The router log is the interesting one: a device that was in the flat on nine earlier weekends. The watch says she stopped moving at 23:34. So who was there?',
+  },
+  interviewDone: {
+    id: 'interviewDone',
+    from: DS,
+    text: 'Interview’s on the record. His account contradicts the router and the ANPR. Time to put the timeline and the finding in writing.',
+  },
 }
 
 /** UK local 10:20 on the day: when the remote erase is sent. */

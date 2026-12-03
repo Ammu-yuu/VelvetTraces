@@ -13,6 +13,23 @@ function toInterviews(): GameState {
   return run(toScene(), { type: 'leaveScene' })
 }
 
+function toLab(): GameState {
+  return run(toInterviews(), { type: 'finishAccounts' })
+}
+
+function toBreakthrough(): GameState {
+  return run(toLab(), { type: 'fileLab' })
+}
+
+function toInterview(): GameState {
+  const chosen = run(toBreakthrough(), { type: 'chooseBreakthrough', optionId: kase.breakthrough.correct })
+  return run(chosen, { type: 'continueToInterview' })
+}
+
+function toReport(): GameState {
+  return run(run(toInterview(), { type: 'beginInterview' }), { type: 'continueToReport' })
+}
+
 describe('newGame', () => {
   it('opens on chapter 1 with the briefing messages', () => {
     const s = newGame(kase)
@@ -152,6 +169,69 @@ describe('timeline', () => {
   })
 })
 
+describe('lab and breakthrough', () => {
+  it('moves from the lab to the breakthrough and delivers the message', () => {
+    const lab = toLab()
+    expect(lab.chapter).toBe(4)
+    const s = run(lab, { type: 'fileLab' })
+    expect(s.chapter).toBe(5)
+    expect(s.inbox.some((m) => m.id === 'labDone')).toBe(true)
+  })
+
+  it('only files the lab from chapter 4', () => {
+    const scene = toScene()
+    expect(run(scene, { type: 'fileLab' })).toBe(scene)
+  })
+
+  it('records a breakthrough option and rejects unknown ones', () => {
+    const s = run(toBreakthrough(), { type: 'chooseBreakthrough', optionId: 'vell' })
+    expect(s.breakthrough).toBe('vell')
+    expect(run(toBreakthrough(), { type: 'chooseBreakthrough', optionId: 'nobody' }).breakthrough).toBeNull()
+  })
+
+  it('requires a line of enquiry before the interview', () => {
+    expect(run(toBreakthrough(), { type: 'continueToInterview' }).chapter).toBe(5)
+    const chosen = run(toBreakthrough(), { type: 'chooseBreakthrough', optionId: 'vell' })
+    expect(run(chosen, { type: 'continueToInterview' }).chapter).toBe(6)
+  })
+})
+
+describe('interview and report', () => {
+  it('toggles disclosures and locks them once the interview begins', () => {
+    const s = run(toInterview(), { type: 'toggleDisclosure', optionId: 'device' })
+    expect(s.disclosures).toContain('device')
+    expect(run(s, { type: 'toggleDisclosure', optionId: 'device' }).disclosures).not.toContain('device')
+
+    const started = run(s, { type: 'beginInterview' })
+    expect(started.interviewComplete).toBe(true)
+    expect(started.inbox.some((m) => m.id === 'interviewDone')).toBe(true)
+    expect(run(started, { type: 'toggleDisclosure', optionId: 'anpr' }).disclosures).toEqual(['device'])
+  })
+
+  it('does not continue to the report until the interview is done', () => {
+    expect(run(toInterview(), { type: 'continueToReport' }).chapter).toBe(6)
+    expect(run(run(toInterview(), { type: 'beginInterview' }), { type: 'continueToReport' }).chapter).toBe(7)
+  })
+
+  it('files the report only with a locked timeline and a finding', () => {
+    const report = toReport()
+    expect(report.chapter).toBe(7)
+    expect(run(report, { type: 'fileReport' }).ending).toBeNull()
+
+    const locked = run(report, { type: 'lockTimeline' })
+    expect(run(locked, { type: 'fileReport' }).ending).toBeNull()
+
+    const worded = run(locked, { type: 'setWording', wordingId: 'staged' })
+    expect(run(worded, { type: 'fileReport' }).ending).toBe('reportFiled')
+  })
+
+  it('rejects unknown wordings and limitations', () => {
+    const report = toReport()
+    expect(run(report, { type: 'setWording', wordingId: 'nope' }).wording).toBeNull()
+    expect(run(report, { type: 'toggleLimitation', limitationId: 'nope' }).limitations).toEqual([])
+  })
+})
+
 describe('hydrate', () => {
   it('repairs a corrupt or out-of-date save', () => {
     const fresh = newGame(kase)
@@ -176,6 +256,62 @@ describe('hydrate', () => {
     expect(s.area).toBe('study')
     expect(s.collected).toEqual(['RK/1'])
     expect(s.zones.phone).toBe('UTC')
+  })
+
+  it('keeps valid late-game progress and drops unknown options', () => {
+    const saved = {
+      ...newGame(kase),
+      chapter: 7,
+      breakthrough: 'vell',
+      disclosures: ['device', 'bluff', 'nonsense'],
+      interviewComplete: true,
+      wording: 'staged',
+      limitations: ['timeZones', 'nonsense'],
+      timelineLocked: true,
+    }
+    const s = hydrate(kase, saved)
+    expect(s.breakthrough).toBe('vell')
+    expect(s.disclosures).toEqual(['device', 'bluff'])
+    expect(s.wording).toBe('staged')
+    expect(s.limitations).toEqual(['timeZones'])
+    expect(s.timelineLocked).toBe(true)
+  })
+
+  it('repairs invalid late-game fields', () => {
+    const s = hydrate(kase, {
+      breakthrough: 'nobody',
+      disclosures: 'device',
+      interviewComplete: 'yes',
+      wording: 42,
+      limitations: 'timeZones',
+    })
+    expect(s.breakthrough).toBeNull()
+    expect(s.disclosures).toEqual([])
+    expect(s.interviewComplete).toBe(false)
+    expect(s.wording).toBeNull()
+    expect(s.limitations).toEqual([])
+  })
+
+  it('drops stale or invalid nested save fields', () => {
+    const s = hydrate(kase, {
+      inbox: [{ id: 'nope', at: 0 }, { id: 'brief1', at: 123 }],
+      leads: ['fraud', 'nope'],
+      asked: { kofi: ['friday', 'nope', 'friday'], ghost: ['x'] },
+      decisions: { phone: 'not-a-choice', laptop: 'live' },
+      status: { 'RK/1': 'hacked', 'RK/999': 'examined' },
+      flags: { phoneIsolated: true, nonsense: true, laptopLocked: 'yes' },
+    })
+    expect(s.inbox).toEqual([{ id: 'brief1', at: 123 }])
+    expect(s.leads).toEqual(['fraud'])
+    expect(s.asked.kofi).toEqual(['friday'])
+    expect(s.asked.ghost).toBeUndefined()
+    expect(s.decisions.phone).toBeUndefined()
+    expect(s.decisions.laptop).toBe('live')
+    expect(s.status['RK/1']).toBe('unexamined')
+    expect(s.status['RK/999']).toBeUndefined()
+    expect(s.flags.phoneIsolated).toBe(true)
+    expect(s.flags.laptopLocked).toBeUndefined()
+    expect((s.flags as Record<string, unknown>).nonsense).toBeUndefined()
   })
 })
 

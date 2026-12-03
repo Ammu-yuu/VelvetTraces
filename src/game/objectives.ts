@@ -33,6 +33,36 @@ export function objectives(kase: CaseModule, s: GameState): Objective[] {
         })),
         { text: 'Update DS Khatri', done: false },
       ]
+    case 4: {
+      const examined = kase.lab.keyExhibits.filter(
+        (id) => s.status[id] === 'examined' || s.status[id] === 'flagged',
+      ).length
+      return [
+        {
+          text: `Examine the key exhibits (${examined} of ${kase.lab.keyExhibits.length})`,
+          done: examined === kase.lab.keyExhibits.length,
+        },
+        { text: 'Take stock before the breakthrough', done: false },
+      ]
+    }
+    case 5:
+      return [
+        { text: 'Commit to a line of enquiry', done: Boolean(s.breakthrough) },
+        { text: 'Take the line to interview', done: false },
+      ]
+    case 6:
+      return [
+        { text: 'Decide what to disclose', done: s.disclosures.length > 0 },
+        { text: 'Interview Professor Vell', done: s.interviewComplete },
+        { text: 'Write up the interview', done: false },
+      ]
+    case 7:
+      return [
+        { text: 'Lock the timeline', done: s.timelineLocked },
+        { text: 'Choose the finding for the report', done: Boolean(s.wording) },
+        { text: 'Record the limitations', done: s.limitations.length > 0 },
+        { text: 'File the report', done: false },
+      ]
     default:
       return [{ text: 'This chapter is still being built', done: false }]
   }

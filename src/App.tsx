@@ -1,8 +1,13 @@
+import { Breakthrough } from './components/Breakthrough'
 import { CallOut } from './components/CallOut'
 import { CaseDesk } from './components/CaseDesk'
 import { ChapterRail } from './components/ChapterRail'
+import { Debrief } from './components/Debrief'
 import { GameOver } from './components/GameOver'
+import { InterviewBoard } from './components/InterviewBoard'
 import { Interviews } from './components/Interviews'
+import { Lab } from './components/Lab'
+import { Report } from './components/Report'
 import { Scene } from './components/Scene'
 import { SidePanel } from './components/SidePanel'
 import { TimelineBoard } from './components/TimelineBoard'
@@ -15,6 +20,10 @@ function ChapterScreen({ game }: { game: Game }) {
   if (chapter === 1) return <CallOut game={game} />
   if (chapter === 2) return <Scene game={game} />
   if (chapter === 3) return <Interviews game={game} />
+  if (chapter === 4) return <Lab game={game} />
+  if (chapter === 5) return <Breakthrough game={game} />
+  if (chapter === 6) return <InterviewBoard game={game} />
+  if (chapter === 7) return <Report game={game} />
 
   const current = activeCase.chapters.find((c) => c.id === chapter) ?? activeCase.chapters[0]
   return (
@@ -36,8 +45,10 @@ export default function App() {
       <TopBar game={game} />
       <ChapterRail game={game} />
       <main className="main">
-        {ending ? (
+        {ending === 'closedAsSuicide' ? (
           <GameOver game={game} />
+        ) : ending === 'reportFiled' ? (
+          <Debrief game={game} />
         ) : view === 'locker' ? (
           <CaseDesk game={game} />
         ) : view === 'timeline' ? (

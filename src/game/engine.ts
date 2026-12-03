@@ -11,7 +11,7 @@ import type {
 /** Tools sit beside the chapters and open up as the story reaches them. */
 export type View = 'chapter' | 'locker' | 'timeline'
 
-export type Ending = 'closedAsSuicide'
+export type Ending = 'closedAsSuicide' | 'reportFiled'
 
 export interface Delivered {
   id: string
@@ -41,6 +41,14 @@ export interface GameState {
   /** The zone the player has decided each source uses; absent = not decided. */
   zones: Partial<Record<SourceId, TimeZoneSetting>>
   timelineLocked: boolean
+  /** Chapter 5: the option the player has picked, correct or not. */
+  breakthrough: string | null
+  /** Chapter 6: disclosures chosen, and whether the interview has begun. */
+  disclosures: string[]
+  interviewComplete: boolean
+  /** Chapter 7: the finding chosen and the limitations acknowledged. */
+  wording: string | null
+  limitations: string[]
 }
 
 export interface GameOptions {
@@ -62,6 +70,15 @@ export type Action =
   | { type: 'setNotes'; notes: string }
   | { type: 'setZone'; source: SourceId; zone: TimeZoneSetting }
   | { type: 'lockTimeline' }
+  | { type: 'fileLab' }
+  | { type: 'chooseBreakthrough'; optionId: string }
+  | { type: 'continueToInterview' }
+  | { type: 'toggleDisclosure'; optionId: string }
+  | { type: 'beginInterview' }
+  | { type: 'continueToReport' }
+  | { type: 'setWording'; wordingId: string }
+  | { type: 'toggleLimitation'; limitationId: string }
+  | { type: 'fileReport' }
   | { type: 'restart' }
 
 function allItems(kase: CaseModule) {
@@ -87,11 +104,22 @@ export function newGame(kase: CaseModule): GameState {
     notes: '',
     zones: {},
     timelineLocked: false,
+    breakthrough: null,
+    disclosures: [],
+    interviewComplete: false,
+    wording: null,
+    limitations: [],
   }
 }
 
 function asObject<T extends object>(value: unknown, fallback: T): T {
   return value && typeof value === 'object' && !Array.isArray(value) ? (value as T) : fallback
+}
+
+/** Keep only saved ids that still exist in the case content. */
+function pickIds(value: unknown, allowed: Set<string>): string[] {
+  if (!Array.isArray(value)) return []
+  return value.filter((id): id is string => typeof id === 'string' && allowed.has(id))
 }
 
 /**
@@ -102,26 +130,111 @@ function asObject<T extends object>(value: unknown, fallback: T): T {
 export function hydrate(kase: CaseModule, saved: unknown): GameState {
   const fresh = newGame(kase)
   const parsed = asObject<Partial<GameState>>(saved, {})
+  const messageIds = new Set(Object.keys(kase.messages))
+  const leadIds = new Set(Object.keys(kase.leads))
+  const exhibitIds = new Set(Object.keys(fresh.status))
+  const breakthroughIds = new Set(kase.breakthrough.options.map((o) => o.id))
+  const disclosureIds = new Set(kase.interview.options.map((o) => o.id))
+  const wordingIds = new Set(kase.report.wordings.map((w) => w.id))
+  const limitationIds = new Set(kase.report.limitations.map((l) => l.id))
+  const itemChoices = new Map(
+    allItems(kase).map((item) => [item.id, new Set(item.choices.map((choice) => choice.id))]),
+  )
+  const personQuestions = new Map(
+    kase.people.map((person) => [person.id, new Set(person.questions.map((question) => question.id))]),
+  )
+  const flagIds = new Set<string>([
+    'phoneIsolated',
+    'phoneOff',
+    'laptopLocked',
+    'routerLogLost',
+    'notepadSpoiled',
+    'phoneWiped',
+  ])
+  const statuses = new Set<string>(['unexamined', 'examined', 'at-lab', 'flagged'])
+
+  const flags = Object.fromEntries(
+    Object.entries(asObject<Record<string, unknown>>(parsed.flags, {})).filter(
+      ([id, value]) => flagIds.has(id) && value === true,
+    ),
+  ) as GameState['flags']
+
+  const decisions: Record<string, string> = {}
+  for (const [id, value] of Object.entries(asObject<Record<string, unknown>>(parsed.decisions, {}))) {
+    if (typeof value === 'string' && itemChoices.get(id)?.has(value)) decisions[id] = value
+  }
+
+  const asked: Record<string, string[]> = {}
+  for (const [personId, value] of Object.entries(asObject<Record<string, unknown>>(parsed.asked, {}))) {
+    const allowed = personQuestions.get(personId)
+    if (!allowed || !Array.isArray(value)) continue
+    const valid = value.filter((id): id is string => typeof id === 'string' && allowed.has(id))
+    asked[personId] = [...new Set(valid)].slice(0, kase.questionsEach)
+  }
+
+  const savedStatus = asObject<Record<string, unknown>>(parsed.status, {})
+  const status = Object.fromEntries(
+    Object.keys(fresh.status).map((id) => {
+      const value = savedStatus[id]
+      return [id, typeof value === 'string' && statuses.has(value) ? value : 'unexamined']
+    }),
+  ) as GameState['status']
+
+  const savedInbox = Array.isArray(parsed.inbox)
+    ? parsed.inbox.filter(
+        (message): message is Delivered =>
+          Boolean(message) &&
+          typeof message === 'object' &&
+          typeof (message as Delivered).id === 'string' &&
+          messageIds.has((message as Delivered).id) &&
+          typeof (message as Delivered).at === 'number' &&
+          Number.isFinite((message as Delivered).at),
+      )
+    : []
+
+  const collected = Array.isArray(parsed.collected)
+    ? parsed.collected.filter((id): id is string => typeof id === 'string' && exhibitIds.has(id))
+    : fresh.collected
+
+  const leads = Array.isArray(parsed.leads)
+    ? parsed.leads.filter((id): id is string => typeof id === 'string' && leadIds.has(id))
+    : fresh.leads
+
   return {
     ...fresh,
     ...parsed,
     chapter: kase.chapters.find((c) => c.id === parsed.chapter)?.id ?? fresh.chapter,
     view: parsed.view === 'locker' || parsed.view === 'timeline' ? parsed.view : fresh.view,
+    clock: typeof parsed.clock === 'number' && Number.isFinite(parsed.clock) ? parsed.clock : fresh.clock,
+    ending:
+      parsed.ending === 'closedAsSuicide' || parsed.ending === 'reportFiled' ? parsed.ending : fresh.ending,
+    unexplained: parsed.unexplained === true,
     area: kase.areas.find((a) => a.id === parsed.area)?.id ?? fresh.area,
-    inbox: Array.isArray(parsed.inbox) ? parsed.inbox : fresh.inbox,
-    decisions: asObject(parsed.decisions, fresh.decisions),
-    collected: Array.isArray(parsed.collected) ? parsed.collected : fresh.collected,
-    flags: asObject(parsed.flags, fresh.flags),
-    asked: asObject(parsed.asked, fresh.asked),
-    leads: Array.isArray(parsed.leads) ? parsed.leads : fresh.leads,
-    // Merge the maps so a save from an older build doesn't leave holes.
-    status: { ...fresh.status, ...asObject(parsed.status, fresh.status) },
+    inbox: savedInbox.length ? savedInbox : fresh.inbox,
+    decisions,
+    collected,
+    flags,
+    asked,
+    leads,
+    // Rebuild the status map from known exhibits so an old save cannot leave holes.
+    status,
+    notes: typeof parsed.notes === 'string' ? parsed.notes : fresh.notes,
     zones: {
       ...fresh.zones,
       ...Object.fromEntries(
         Object.entries(asObject(parsed.zones, fresh.zones)).filter(([, v]) => v === 'UTC' || v === 'UK_LOCAL'),
       ),
     } as GameState['zones'],
+    timelineLocked: parsed.timelineLocked === true,
+    breakthrough:
+      typeof parsed.breakthrough === 'string' && breakthroughIds.has(parsed.breakthrough)
+        ? parsed.breakthrough
+        : fresh.breakthrough,
+    disclosures: pickIds(parsed.disclosures, disclosureIds),
+    interviewComplete: parsed.interviewComplete === true,
+    wording:
+      typeof parsed.wording === 'string' && wordingIds.has(parsed.wording) ? parsed.wording : fresh.wording,
+    limitations: pickIds(parsed.limitations, limitationIds),
   }
 }
 
@@ -224,6 +337,56 @@ export function reduce(kase: CaseModule, s: GameState, action: Action, opts: Gam
 
     case 'lockTimeline':
       return { ...s, timelineLocked: true }
+
+    case 'fileLab':
+      if (s.chapter !== 4) return s
+      return deliver({ ...s, chapter: 5, view: 'chapter' }, 'labDone')
+
+    case 'chooseBreakthrough':
+      if (!kase.breakthrough.options.some((o) => o.id === action.optionId)) return s
+      return { ...s, breakthrough: action.optionId }
+
+    case 'continueToInterview':
+      if (s.chapter !== 5 || !s.breakthrough) return s
+      return { ...s, chapter: 6, view: 'chapter' }
+
+    case 'toggleDisclosure': {
+      if (s.interviewComplete || !kase.interview.options.some((o) => o.id === action.optionId)) return s
+      const has = s.disclosures.includes(action.optionId)
+      return {
+        ...s,
+        disclosures: has
+          ? s.disclosures.filter((id) => id !== action.optionId)
+          : [...s.disclosures, action.optionId],
+      }
+    }
+
+    case 'beginInterview':
+      if (s.chapter !== 6 || s.interviewComplete) return s
+      return deliver({ ...s, interviewComplete: true }, 'interviewDone')
+
+    case 'continueToReport':
+      if (s.chapter !== 6 || !s.interviewComplete) return s
+      return { ...s, chapter: 7, view: 'chapter' }
+
+    case 'setWording':
+      if (!kase.report.wordings.some((w) => w.id === action.wordingId)) return s
+      return { ...s, wording: action.wordingId }
+
+    case 'toggleLimitation': {
+      if (!kase.report.limitations.some((l) => l.id === action.limitationId)) return s
+      const has = s.limitations.includes(action.limitationId)
+      return {
+        ...s,
+        limitations: has
+          ? s.limitations.filter((id) => id !== action.limitationId)
+          : [...s.limitations, action.limitationId],
+      }
+    }
+
+    case 'fileReport':
+      if (s.chapter !== 7 || !s.timelineLocked || !s.wording) return s
+      return { ...s, ending: 'reportFiled' }
 
     case 'restart':
       return newGame(kase)

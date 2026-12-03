@@ -17,7 +17,7 @@ function duration(minutes: number) {
 }
 
 export function CaseDesk({ game }: { game: Game }) {
-  const { status, notes, collected } = game.state
+  const { status, notes, collected, flags } = game.state
 
   return (
     <>
@@ -31,11 +31,15 @@ export function CaseDesk({ game }: { game: Game }) {
         {activeCase.exhibits.map((exhibit) => {
           const s = status[exhibit.id]
           const chip = statusChip[s]
+          const variant = exhibit.variants?.find((v) => flags[v.flag])
           return (
             <article key={exhibit.id} className={`panel exhibit${s === 'flagged' ? ' flagged' : ''}`}>
               <div className="exhibit-head">
                 <span className="exhibit-id">{exhibit.id}</span>
-                <span className={`chip ${chip.tone}`}>{chip.label}</span>
+                <span className="exhibit-chips">
+                  {variant && <span className="chip alert">Handling affected result</span>}
+                  <span className={`chip ${chip.tone}`}>{chip.label}</span>
+                </span>
               </div>
               <h2 className="exhibit-name">{exhibit.label}</h2>
               <p className="muted exhibit-desc">{exhibit.description}</p>
@@ -50,7 +54,7 @@ export function CaseDesk({ game }: { game: Game }) {
                 )
               ) : (
                 <>
-                  <p className="exhibit-finding">{exhibit.finding}</p>
+                  <p className="exhibit-finding">{variant?.finding ?? exhibit.finding}</p>
                   <button className="btn" onClick={() => game.toggleFlag(exhibit.id)}>
                     {s === 'flagged' ? 'Remove flag' : 'Flag'}
                   </button>

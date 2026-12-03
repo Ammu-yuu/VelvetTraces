@@ -211,6 +211,10 @@ export function TimelineBoard({ game }: { game: Game }) {
             {zonesCorrect === activeSources.length
               ? 'Every event sits where it really happened.'
               : 'Some events are out of place. Check how each source records time before you rely on the order of events.'}
+            <br />
+            <button className="btn primary lock-return" onClick={() => game.open('chapter')}>
+              Return to the report
+            </button>
           </div>
         ) : (
           <button

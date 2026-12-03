@@ -1,4 +1,5 @@
 import type { CaseModule } from '../../types'
+import { breakthrough, interview, lab, report } from './analysis'
 import { caseInfo, exhibits, sources, timelineEvents } from './evidence'
 import { leads, people, QUESTIONS_EACH } from './interviews'
 import { areas, MOVE_MINUTES } from './scene'
@@ -19,4 +20,8 @@ export const case002: CaseModule = {
   sources,
   exhibits,
   timelineEvents,
+  lab,
+  breakthrough,
+  interview,
+  report,
 }

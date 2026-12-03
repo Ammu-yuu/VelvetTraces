@@ -5,6 +5,14 @@ const allItems = kase.areas.flatMap((a) => a.items)
 const exhibitIds = new Set(kase.exhibits.map((e) => e.id))
 const leadIds = new Set(Object.keys(kase.leads))
 const sourceIds = new Set(kase.sources.map((s) => s.id))
+const flags = new Set([
+  'phoneIsolated',
+  'phoneOff',
+  'laptopLocked',
+  'routerLogLost',
+  'notepadSpoiled',
+  'phoneWiped',
+])
 
 /** Message ids the engine delivers by name; every case must define them. */
 const ENGINE_MESSAGES = [
@@ -16,6 +24,8 @@ const ENGINE_MESSAGES = [
   'leftScene',
   'accountsDone',
   'laptopLocked',
+  'labDone',
+  'interviewDone',
 ]
 
 function unique(values: string[]): boolean {
@@ -81,6 +91,56 @@ describe('case 002 content', () => {
         expect(choice.debrief.length, label).toBeGreaterThan(0)
         expect(['good', 'poor', 'bad'], label).toContain(choice.grade)
       }
+    }
+  })
+
+  it('degrades exhibits only when a real scene flag is set', () => {
+    for (const exhibit of kase.exhibits) {
+      for (const variant of exhibit.variants ?? []) {
+        expect(flags.has(variant.flag), `${exhibit.id}/${variant.flag}`).toBe(true)
+        expect(variant.finding.length, exhibit.id).toBeGreaterThan(0)
+      }
+    }
+  })
+
+  it('builds the lab around real, unique exhibits', () => {
+    expect(unique(kase.lab.keyExhibits)).toBe(true)
+    for (const id of kase.lab.keyExhibits) expect(exhibitIds.has(id), id).toBe(true)
+    expect(kase.lab.keyExhibits.length).toBe(kase.info.labRequests)
+  })
+
+  it('points the breakthrough at a real option and a real exhibit', () => {
+    expect(unique(kase.breakthrough.options.map((o) => o.id))).toBe(true)
+    expect(kase.breakthrough.options.some((o) => o.id === kase.breakthrough.correct)).toBe(true)
+    if (kase.breakthrough.supportingExhibit) {
+      expect(exhibitIds.has(kase.breakthrough.supportingExhibit)).toBe(true)
+    }
+    if (kase.breakthrough.supportingFlag) {
+      expect(flags.has(kase.breakthrough.supportingFlag)).toBe(true)
+    }
+  })
+
+  it('has a coherent disclosure exercise', () => {
+    expect(unique(kase.interview.options.map((o) => o.id))).toBe(true)
+    const sound = kase.interview.options.filter((o) => o.sound).length
+    expect(sound).toBeGreaterThanOrEqual(kase.interview.soundToPass)
+    for (const option of kase.interview.options) {
+      expect(option.feedback.length, option.id).toBeGreaterThan(0)
+    }
+  })
+
+  it('has a report with one defensible finding and valid limitations', () => {
+    expect(unique(kase.report.wordings.map((w) => w.id))).toBe(true)
+    expect(kase.report.wordings.filter((w) => w.verdict === 'appropriate')).toHaveLength(1)
+    for (const wording of kase.report.wordings) {
+      expect(['tooStrong', 'appropriate', 'tooWeak'], wording.id).toContain(wording.verdict)
+      expect(wording.feedback.length, wording.id).toBeGreaterThan(0)
+    }
+
+    expect(unique(kase.report.limitations.map((l) => l.id))).toBe(true)
+    for (const limitation of kase.report.limitations) {
+      if (limitation.whenFlag) expect(flags.has(limitation.whenFlag), limitation.id).toBe(true)
+      expect(limitation.feedback.length, limitation.id).toBeGreaterThan(0)
     }
   })
 })

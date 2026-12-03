@@ -55,6 +55,15 @@ export function useGame() {
     setNotes: (notes: string) => dispatch({ type: 'setNotes', notes }),
     setZone: (source: SourceId, zone: TimeZoneSetting) => dispatch({ type: 'setZone', source, zone }),
     lockTimeline: () => dispatch({ type: 'lockTimeline' }),
+    fileLab: () => dispatch({ type: 'fileLab' }),
+    chooseBreakthrough: (optionId: string) => dispatch({ type: 'chooseBreakthrough', optionId }),
+    continueToInterview: () => dispatch({ type: 'continueToInterview' }),
+    toggleDisclosure: (optionId: string) => dispatch({ type: 'toggleDisclosure', optionId }),
+    beginInterview: () => dispatch({ type: 'beginInterview' }),
+    continueToReport: () => dispatch({ type: 'continueToReport' }),
+    setWording: (wordingId: string) => dispatch({ type: 'setWording', wordingId }),
+    toggleLimitation: (limitationId: string) => dispatch({ type: 'toggleLimitation', limitationId }),
+    fileReport: () => dispatch({ type: 'fileReport' }),
     restart: () => dispatch({ type: 'restart' }),
   }
 }

@@ -36,10 +36,12 @@ The case runs over seven chapters:
 | 1 | Call-out | Decide whether the death is unexplained | ✅ Playable |
 | 2 | The scene | Search four rooms against the clock and choose how to handle each item | ✅ Playable |
 | 3 | First accounts | Question four people, with three questions each. Leads unlock new questions | ✅ Playable |
-| 4 | The lab | Extract the phone, image the laptop, spend a limited lab budget | 🛠 In progress |
-| 5 | The breakthrough | Make the case for a warrant | Planned |
-| 6 | The interview | Choose what to disclose before a suspect interview | Planned |
-| 7 | The report | Build a UTC timeline and write findings at the right strength | 🧩 Timeline built |
+| 4 | The lab | Work the bench: examine the six results the case depends on | ✅ Playable |
+| 5 | The breakthrough | Decide whose device was in the flat, and whether the evidence supports it | ✅ Playable |
+| 6 | The interview | Choose what to disclose before Vell is interviewed under caution | ✅ Playable |
+| 7 | The report | Lock the UTC timeline, choose your finding and record its limitations | ✅ Playable |
+
+The case closes with a debrief that scores five areas — scene handling, laboratory, breakthrough, interview and report — and explains every scene decision against real practice. The final rating depends on what you preserved, what you proved, and how honestly you wrote it up.
 
 ## Screenshots
 
@@ -88,7 +90,7 @@ npm run dev
 
 Then open the URL Vite prints (usually `http://localhost:5173`). The game is designed for desktop screens, at least 1280 px wide.
 
-Progress is saved in your browser. Use **Restart case** at the bottom of the chapter rail to start again. Add `?dev` to the URL to unlock every chapter and tool while developing.
+Progress is saved in your browser. Use **Restart case** at the bottom of the chapter rail to start again. Add `?dev` to the URL to unlock every tool and examine any exhibit while developing.
 
 | Command | What it does |
 |---|---|
@@ -111,13 +113,15 @@ src/
 │   │       ├── story.ts   # Chapters, messages, key story times
 │   │       ├── scene.ts   # Rooms, items, choices and grades
 │   │       ├── interviews.ts
+│   │       ├── analysis.ts # Lab, breakthrough, interview and report configs
 │   │       └── evidence.ts
 │   ├── engine.ts          # Pure state machine: every rule, no React
+│   ├── debrief.ts         # Scoring and decision review
 │   ├── useGame.ts         # React binding and localStorage save
 │   ├── time.ts            # UTC and UK local time conversion (BST rules)
 │   ├── objectives.ts      # Objectives shown for each chapter
 │   └── types.ts           # Shared types, including CaseModule
-└── components/            # Screens: CallOut, Scene, Interviews, TimelineBoard, ...
+└── components/            # Screens: CallOut, Scene, Interviews, Lab, Debrief, ...
 ```
 
 All case content is a single module that implements `CaseModule`. The engine and every screen read only from `activeCase`, so adding a case is mostly writing, not code.
@@ -129,7 +133,7 @@ All case content is a single module that implements `CaseModule`. The engine and
 3. Implement `CaseModule` in the new folder's `index.ts`.
 4. Point `activeCase` in `src/game/case/index.ts` at the new module.
 
-`npm test` includes data-integrity checks for the case: exhibit references, lead prerequisites, message ids, timeline sources and choice grades.
+`npm test` includes data-integrity checks for the case: exhibit references, degraded-evidence flags, lead prerequisites, message ids, timeline sources, choice grades, and the lab/breakthrough/interview/report configuration.
 
 ## Testing
 
@@ -138,7 +142,7 @@ npm test          # run once
 npm run test:watch
 ```
 
-The suite covers the UTC/BST conversion, the game rules in `engine.ts` (wipe timing, interviews, lab gating, save repair) and the integrity of the case data. GitHub Actions runs lint, tests and the production build on every push and pull request.
+The suite covers the UTC/BST conversion, the game rules in `engine.ts` (wipe timing, interviews, lab gating, late-game transitions, save repair), the scoring in `debrief.ts`, and the integrity of the case data. GitHub Actions runs lint, tests and the production build on every push and pull request.
 
 ## Built with
 

@@ -27,6 +27,18 @@ export const exhibits: Exhibit[] = [
     description: 'Samsung Galaxy S23, Faraday bag, powered',
     examineMinutes: 240,
     finding: 'Full file system extraction complete. WhatsApp, usage stats and Samsung Health data recovered.',
+    variants: [
+      {
+        flag: 'phoneWiped',
+        finding:
+          'The remote erase completed before examination. Only cloud backups remain; local messages, usage data and the health database are gone.',
+      },
+      {
+        flag: 'phoneOff',
+        finding:
+          'The phone was powered off before its first unlock. The file system stayed encrypted, so only a limited logical extraction was possible.',
+      },
+    ],
   },
   {
     id: 'RK/2',
@@ -41,6 +53,13 @@ export const exhibits: Exhibit[] = [
     description: 'Dell XPS 13, BitLocker, captured live',
     examineMinutes: 300,
     finding: 'Overdose search in Chrome history. Evidence folder deleted with Shift+Delete. Unsent draft to research integrity.',
+    variants: [
+      {
+        flag: 'laptopLocked',
+        finding:
+          'BitLocker locked the drive at shutdown. Without the recovery key, the browser history and the deleted folder cannot be read.',
+      },
+    ],
   },
   {
     id: 'RK/4',
@@ -48,6 +67,13 @@ export const exhibits: Exhibit[] = [
     description: 'ISP hub, log exported before seizure',
     examineMinutes: 45,
     finding: 'A randomised MAC joined at 22:52 and left at 01:58. The same MAC appears on nine earlier weekends.',
+    variants: [
+      {
+        flag: 'routerLogLost',
+        finding:
+          'The router was powered down before the log was exported. The in-memory record of connected devices is gone, and the MAC address cannot be recovered.',
+      },
+    ],
   },
   {
     id: 'RK/5',
@@ -62,6 +88,13 @@ export const exhibits: Exhibit[] = [
     description: 'Desk notepad, top two sheets missing',
     examineMinutes: 30,
     finding: 'Faint indentations visible under oblique light. Needs ESDA before any chemical treatment.',
+    variants: [
+      {
+        flag: 'notepadSpoiled',
+        finding:
+          'Ninhydrin was applied before ESDA. The indented writing on the pad was destroyed, and the practice words are gone.',
+      },
+    ],
   },
   {
     id: 'RK/9',
